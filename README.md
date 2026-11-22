@@ -1,164 +1,173 @@
-# CS 2114 Project 3 — Campus Café Pickup
-## Deliverable 4 — Second Prototype + Tests
+# CS 2114 Project 3 - CoffeeQueue
 
-Group 27 | Fall 2026 | Java 17 | JUnit 5
+Coffee order queue for Deliverable 3, First Prototype
 
-## What our prototype does
+## What the prototype does
 
-Our project manages a coffee-shop pickup line using a custom singly linked FIFO queue. Customers can place orders with one or more menu items, check their order position and status, request an estimated wait time, and cancel their oldest waiting order by name. The barista can complete the next order. Completed and cancelled orders remain searchable.
+- Places an order using a customer name and menu items
+- Keeps waiting orders in a custom singly linked FIFO queue
+- Completes the first order, cancels a customer’s first waiting order, searches by ID, and shows queue position
+- Keeps completed and cancelled orders searchable
+- Uses a small console interface that goes through `LineController` instead of calling the model directly
+- Handles bad menu choices, unknown items, invalid order IDs, empty queues, and blank customer names without crashing
 
-### New Deliverable 4 feature: estimated wait time
+## How to run
 
-The model calculates a simple **3 minutes per menu item in orders ahead** of the requested waiting order. The first waiting order has a zero-minute estimate. Estimates update when orders are completed or cancelled. A nonexistent, completed, or cancelled order returns `-1` rather than crashing. This is a basic estimate, not a real-world guarantee or a clock-based timer.
-
-- Model: `CoffeeQueue.estimateWaitMinutes(int orderId)` traverses waiting nodes
-- Controller: `LineController.estimateWaitMinutes(int orderId)` forwards the result without exposing nodes
-- View: console option **8** asks for an ID and prints the estimate or a safe error message
-
-## How to compile and run
-
-Requirements: **JDK 17 or newer**. Run commands from the repository root.
+Use Java 17 or newer and run these commands from the repository root
 
 ```bash
 mkdir -p out
 javac -d out src/coffeeshop/*.java
-java -cp out coffeeshop.Main
-```
-
-The interactive menu supports:
-
-| Option | Action |
-|---|---|
-| 1 | Place an order using a name and comma-separated menu items |
-| 2 | Complete the next order |
-| 3 | Cancel the oldest waiting order for a customer |
-| 4 | Check position by order ID |
-| 5 | Search by order ID (including finished orders) |
-| 6 | Show menu |
-| 7 | Show customer and barista line summaries |
-| 8 | Estimate wait time by order ID |
-| 0 | Exit |
-
-Run the model-only driver without the view/controller:
-
-```bash
 java -cp out coffeeshop.CoffeeQueueDriver
 ```
 
-### Run JUnit tests
+This driver exercises the model **without any view or controller**, which is required for Deliverable 3
 
-Import the project as a Maven project in Eclipse, or run from the repository root:
+For the interactive console view:
+
+```bash
+java -cp out coffeeshop.Main
+```
+
+Try `1` to place an order, `7` to see the queue, `2` to complete the next order, `3` to cancel, `4` to check a position, and `5` to search by ID
+
+For JUnit 5 tests, import the repository as a Maven project in Eclipse, or use Maven if installed:
 
 ```bash
 mvn test
 ```
 
-`pom.xml` configures JUnit Jupiter 5.10.2 and the existing `src` and `test` directories. **Before submission, run `mvn test` on your machine and confirm zero failures.** The generated archive was compiled and smoke-tested with `javac` and `java`; Maven/JUnit execution could not be verified in the creation environment.
+`pom.xml` uses the existing `src` and `test` directories as source roots and JUnit Jupiter 5.10.2 for testing
 
-## Design / MVC responsibilities
+## Verification notes
 
-| Role | Classes | Responsibility |
-|---|---|---|
-| Model | `CoffeeQueue`, `Order`, `Customer`, `MenuItem` | Queue state, order status, validation, wait-time calculation |
-| Controller | `LineController` | Validates input, invokes model operations, prepares text for views |
-| View | `SimpleView`, `CusView`, `BarView` | Console interaction and customer/barista display text |
-| Model-only demo | `CoffeeQueueDriver` | Demonstrates queue behavior without UI |
-| Launcher | `Main` | Wires the queue, controller, views, and menu |
-
-User input flows from `SimpleView` to `LineController`, which calls `CoffeeQueue`. The controller updates the role-specific views after successful queue changes. The views do not access linked nodes or calculate queue estimates.
-
-## Bad input and test coverage
-
-The queue rejects null or duplicate orders, null customers in cancellation, and null orders in position lookup. Empty `peek` and `dequeue` throw predictable `NoSuchElementException`s, and the controller checks emptiness before completing. Blank customer names, unknown menu items, missing menu items, nonnumeric console IDs, nonexistent order IDs, and early end-of-input are handled without crashing the interactive prototype.
-
-Model tests cover FIFO order, interleaved enqueue/dequeue operations, head/middle/tail cancellation, search across statuses, empty queues, invalid inputs, and wait estimates before/after queue changes. Controller tests cover both valid and invalid operations; console tests cover interactive input. Tests must be rerun after merging any teammate changes.
+- Java source compiled successfully with `javac` in the preparation environment
+- The model-only `CoffeeQueueDriver` and interactive `Main` both ran successfully
+- All 19 test methods were exercised with a temporary JUnit-compatible assertion harness and passed locally
 
 ## Reflection
 
-### How did the design absorb the change?
+### What changed from the specification, and why
 
-Our D3 Next Steps predicted that estimated wait time would touch `CoffeeQueue`, `LineController`, `SimpleView`, and `CusView`, while `Order`, `Customer`, `MenuItem`, and `BarView` would stay unchanged. The feature implementation actually changed **`CoffeeQueue`, `LineController`, and `SimpleView`**. We also extended `CoffeeQueueTest`, `LineControllerTest`, and `SimpleViewTest` and updated the model-only driver to demonstrate the feature. We did **not** need to change `CusView`: `SimpleView` already prints controller-provided text, so the new console option was sufficient. That was the main difference from our prediction. The existing model classes we predicted would remain unchanged did not need changes for this feature.
+| Spec said | What is in this prototype | What prompted the change |
+|---|---|---|
+| Java model classes and a singly linked `CoffeeQueue` with `head`, `tail`, and `size` | Kept the existing queue and its core FIFO, cancel, search, and position algorithms | The initial code already implemented the main model logic, so we kept it instead of rewriting it |
+| Views `CusView` and `BarView` get Strings from `LineController` | Added both view classes and `LineController`, and kept the teammate’s `SimpleView` as a small console input/output view | The original prototype had a driver and a print-only view, but no controller-based interactive MVP path |
+| Model constructors reject invalid names and prices | Added validation to `Customer` and `MenuItem`, plus `Customer.hashCode()` | The first prototype allowed blank names and negative prices, and `equals()` needed a matching `hashCode()` |
+| Orders are in exactly one state, WAITING, COMPLETED, or CANCELLED | Kept `Order` and its status field but restricted status changes to the queue, and stopped duplicate enqueueing | The model invariants could otherwise be broken by putting the same order in the queue twice or reusing a finished order |
+| `Order.describe()` shows the total | Kept the original description and formatted money with two decimal places | The original output could display inconsistent decimal formatting |
+| JUnit tests for model methods and edge cases | Added JUnit tests for the queue, order, customer, menu item, controller, and console view | Deliverable 3 Exceeds asks for passing core queue tests and bad-input handling |
+| Source classes belong to the same Java package | Renamed extensionless files to `.java`, moved them under `src/coffeeshop`, and fixed driver/view package declarations | The uploaded prototype had Java files at the repository root with inconsistent package declarations |
 
-### Did the change cross the model/view line?
+The main public queue method signatures from Section 5 are unchanged, including `enqueue`, `dequeue`, `peek`, `isEmpty`, `size`, `cancelOrder`, `findPosition`, and `searchOrder`
 
-The feature necessarily traveled through the three MVC layers, but the **calculation stayed in the model**. `CoffeeQueue` counts items ahead; `LineController` exposes an integer result; `SimpleView` formats it for the user. The view did not need to learn about queue nodes, traversal, or order storage. That separation made the change easier than putting queue logic in the UI.
+One extra implementation detail is that `Order.setStatus` is now package-private instead of public, so the queue controls when an order finishes or gets cancelled
 
-### What changed from D3, and why?
+### Did the model stand alone
 
-We kept the proposed method name `estimateWaitMinutes(int orderId)` and the `-1` result for an unknown or no-longer-waiting order. We chose a simple, documented **3 minutes per item ahead** rule rather than adding per-drink timing fields. This keeps the model change focused and avoids changing `MenuItem` or `Order`. We added a new console choice, model/controller tests, and tests for nonnumeric and unknown IDs. We did not add a new customer-specific display method to `CusView` because the console already offers the feature directly.
+Yes, the `CoffeeQueueDriver` only creates model objects and runs queue operations, and it does not create a view or controller
 
-### What does not work yet?
+The model has no imports from `CusView`, `BarView`, or `SimpleView`, and the console view communicates with the model through `LineController`
 
-This is still a console prototype rather than a graphical application. The estimate does not account for concurrent baristas, drink complexity, or actual elapsed preparation time. Customer/barista summaries currently store the latest controller-supplied text, which is acceptable for the current console flow but could be improved so views never cache model-derived state. We must still run and verify the **actual Maven JUnit suite** in the team's Eclipse/Maven environment and correct any failures before lab. All team members should review the code and attribution entries.
+### What happened to our unknowns
 
-### What design change would make the next feature cheaper?
+From the prototype work, we now have working examples of linked-node enqueue/dequeue, removing a node from the middle of the queue, resetting the tail after the last removal, and passing Strings between the controller and views
 
-A small read-only `QueueSnapshot` or display-data object produced by the controller could give both views a consistent representation of the current queue. That would reduce repeated text formatting and make future GUI changes easier without exposing linked-list internals. A preparation-time policy could also replace the fixed three-minute constant if we later support drink-specific estimates.
+**Complete:** Compare this with our scope document.
+
+### What does not work yet
+
+This is still a console prototype, not a polished GUI
+
+The two role-specific views currently display controller-generated text while `SimpleView` collects console input, so we can improve the separation of customer and barista actions in Deliverable 4
 
 ## Next Steps
 
-### Remaining work, in priority order
+### Finish the MVP in this order
 
-1. **Everyone** — run `mvn test`, compile and run the interactive program, and confirm the new estimate works after both completion and cancellation
-2. **Kim + Charlotte (proposed)** — review queue logic, estimate tests, and interleaved FIFO behavior
-3. **Lucas (proposed)** — verify controller validation and ensure invalid inputs never partially add orders
-4. **Luke (proposed)** — check customer/barista console flows and error messages
-5. **Everyone** — review the final README, confirm attribution, rehearse the demo, and fix any issues found
+1. **Everyone** — import the project and run the model driver, console demo, and all JUnit tests, then fix any integration failures
+2. **Luke + Charlotte (proposed)** — review the model and tests together, especially cancellation, null inputs, and queue invariants
+3. **Lucas (proposed)** — confirm controller methods match Section 5 and that invalid input never partially adds an order
+4. **Kim (proposed)** — improve the customer and barista console prompts without making either view depend on model classes
+5. **Everyone** — review the README, agree on the Deliverable 4 feature, and fill in actual file attribution before submission
+
+### Non-trivial change feature for Deliverable 4
+
+**Proposed feature: estimated wait time per order**
+
+This adds queue-based logic instead of only changing a label - the model would calculate how long the orders ahead of a customer may take, using a simple per-item preparation estimate
+
+**Prediction with specific classes and methods:**
+
+- `CoffeeQueue` (model) — add `estimateWaitMinutes(int orderId)` to walk the waiting nodes ahead of the matching order and calculate the estimate, returning `-1` for unknown or no-longer-waiting orders
+- `LineController` (controller) — add `estimateWaitMinutes(int orderId)` to return the model result to the view without exposing Nodes
+- `SimpleView` (view) — add a console choice to request and display the estimate
+- `CusView` (view) — update its customer-facing text to show the estimate when a customer checks an order
+- `Order`, `Customer`, `MenuItem`, and `BarView` — **should not need changes**, since they do not own queue position or estimate logic
+
+This feature is **planned, not implemented in Deliverable 3**, so we can compare this prediction with the actual changes in Deliverable 4
 
 ### Stretch goals
 
-**Committed:** search by order ID and estimated wait time. Search is already implemented and the estimate is the new D4 feature.
+**Proposed commitment:** keep search by order ID, which is already part of our current MVP and working model
 
-**Dropped for this checkpoint:** GUI, drink pictures, rewards/discounts, and personalized recommendations. We are prioritizing a stable queue, validation, and test coverage.
+**Proposed drop for this checkpoint:** drink pictures, GUI, rewards/discounts, and personalized recommendations, so the queue and validation are reliable first
 
-### Three-minute demo plan
+**Team check:** Confirm which stretch goals everyone actually wants to commit to for Deliverable 4 before submitting
 
-| Time | What we will show |
+### New tests for Deliverable 4
+
+- `CoffeeQueueTest` — wait time for the first, middle, and last waiting order, and after an order is completed or cancelled
+- `CoffeeQueueTest` — unknown ID, empty queue, and multiple items in earlier orders
+- `LineControllerTest` — estimate returned for a valid order and safe result for an invalid ID
+- `SimpleViewTest` — new wait-time console choice, including non-numeric input
+
+
+## Next Steps (Deliverable 4)
+
+### Absorbing change
+- We focused on connecting the model, controller, and views. The main classes we changed were LineController, SimpleView, CusView, and BarView.
+
+### Did the change cross the model/view line?
+- No, the model classes stayed seperate from the views, the views only receive information from LineController. User actions go through controller before reaching model.
+
+### What changed?
+- In D3, we planned to add estimated wait times. Instead, we focused on completing the controller-driven customer and barista views and improving validation and error handling. This gave us a more complete and stable prototype.
+
+### Who does what
+
+| Remaining item | Proposed owner |
 |---|---|
-| 0:00–0:25 | Introduce Campus Café Pickup and explain model/controller/view |
-| 0:25–1:00 | Place Sam's two-drink order and Alex's one-drink order |
-| 1:00–1:30 | Check Alex's position and **estimated wait (6 minutes)** |
-| 1:30–1:55 | Complete Sam's order and check Alex's updated wait (**0 minutes**) |
-| 1:55–2:20 | Enter an invalid order ID and nonnumeric ID to show safe handling |
-| 2:20–2:45 | Explain the linked queue and show the JUnit test results |
-| 2:45–3:00 | Summarize what changed from D3 and remaining improvements |
-
-### Who does what?
-
-The names below reflect **proposed** responsibilities from the earlier README.
-
-| Item | Proposed owner |
-|---|---|
-| Queue and model tests | Kim + Charlotte |
-| Customer/barista view and console checks | Luke |
+| Queue model and queue tests | Kim + Charlotte |
+| Customer and barista views and console input | Luke |
 | Controller and integration | Lucas |
-| README, demo, and final verification | Everyone |
+| Demo, README, feature choice, and review | Everyone |
 
 ## Attribution
 
-**Review this table before submission.** Attribution must describe each person's actual contribution; suggested responsibilities do not count as completed work. The original D3 README listed Charlotte as the original author of the queue and related model classes and Kim for the controller, view, and test scaffolding. Those prior attributions are carried forward as reported, not independently verified. Confirm the precise contributions with each teammate.
+| Class or test file | Contribution so far | Team member(s) to confirm |
+|---|---|---|
+| `CoffeeQueue.java` | Original teammate implementation | **Confirmed by Charlotte** |
+| `CoffeeQueueDriver.java` | Original teammate model driver preserved; package/comment cleanup | **Confirmed by Charlotte** |
+| `Customer.java` | Original teammate class; GenAI-assisted validation and `hashCode` addition | **Confirmed by Charlotte** |
+| `MenuItem.java` | Original teammate class | **Confirmed by Charlotte** |
+| `Order.java` | Original teammate class | **Confirmed by Charlotte** |
+| `SimpleView.java` | Original print-only class; GenAI-assisted console input implementation | **Confirm original author and reviewer** |
+| `CusView.java` | GenAI-generated new view, needs teammate review | **Confirmed By Kim** |
+| `BarView.java` | GenAI-generated new view, needs teammate review | **Confirmed By Kim** |
+| `LineController.java` | GenAI-generated controller, needs teammate review | **Confirmed By Kim** |
+| `Main.java` | GenAI-generated console launcher, needs teammate review | **Confirmed By Kim** |
+| `CoffeeQueueTest.java` | Wrote, revised, reviewed, tested, GenAI-assisted | **Confirmed By Kim** |
+| `CustomerTest.java` | Wrote, revised, reviewed, tested | **Confirmed By Kim** |
+| `MenuItemTest.java` | Wrote, revised, reviewed, tested | **Confirmed By Kim** |
+| `OrderTest.java` | Wrote, revised, reviewed, tested, GenAI-assisted | **Confirmed By Kim** |
+| `LineControllerTest.java` | Wrote, revised, reviewed, tested, GenAI-assisted | **Confirmed By Kim** |
+| `SimpleViewTest.java` | Wrote, revised, reviewed, tested | **Confirmed By Kim** |
+| `ViewTest.java` | Wrote, revised, reviewed, tested | Kim | **Confirmed By Kim** |
 
-| Class or test file | Contribution / contributor to confirm |
-|---|---|
-| `CoffeeQueue.java` | Charlotte — original queue; Kim/GenAI-assisted D4 estimate implementation — confirm review and edits |
-| `CoffeeQueueDriver.java` | Charlotte — original driver; D4 estimate demonstration updated with GenAI assistance — confirm reviewer |
-| `Customer.java` | Charlotte — original; Kim/GenAI-assisted validation in D3 — confirm |
-| `MenuItem.java` | Charlotte — original; D3 validation retained — confirm |
-| `Order.java` | Charlotte — original; D3 validation retained — confirm |
-| `SimpleView.java` | Wrote, revised, reviewed, tested, GenAI assisted |
-| `CusView.java` | Kim - Wrote, revised, reviewed, tested |
-| `BarView.java` | Kim - Wrote, revised, reviewed, tested |
-| `LineController.java` | Kim - Wrote, revised, reviewed, tested, GenAI assisted using Deliverable 3 implementation|
-| `Main.java` | Kim — GenAI-assisted D3 implementation; unchanged for D4 |
-| `CoffeeQueueTest.java` | Kim - Wrote, revised, reviewed, tested  |
-| `CustomerTest.java` | Kim - Wrote, revised, reviewed, tested  |
-| `MenuItemTest.java` | Kim - Wrote, revised, reviewed, tested|
-| `OrderTest.java` | Kim - Wrote, revised, reviewed, tested |
-| `LineControllerTest.java` | Kim - Wrote, revised, reviewed, tested, GenAI assisted |
-| `SimpleViewTest.java` | Kim - Wrote, revised, reviewed, tested, GenAI assisted, |
-| `ViewTest.java` | Kim - Wrote, revised, reviewed, tested, GenAI assisted |
-
-### GenAI note. 
+### GenAI note
 
 We used GenAI to organize our files and classes and to verify that our work aligned well against the rubric and requirements. It also helped facilitate the testing process by drafting initial structures, but we implemented the edge cases and handled them ourselves. It also helped us a README file so that we can fill it out with the respective changes and informaiton. As a team, we reviewed and tested all the generated code, kept our original queue implementation and driver as the starting point, and made targeted changes to guard against invalid state.
 
+
+**Team check:** Review and test all code, document any additional AI tools used.

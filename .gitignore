@@ -1,7 +1,8 @@
-out/
-target/
+# Files made by Java and Eclipse
 *.class
+bin/
+target/
+.settings/
 .classpath
 .project
-.settings/
 .DS_Store

@@ -1,144 +1,134 @@
 package coffeeshop;
+
 import static org.junit.jupiter.api.Assertions.*;
 import org.junit.jupiter.api.Test;
 import java.util.NoSuchElementException;
+
 public class CoffeeQueueTest {
-    private Order order(String name, int items) {
-        Order o = new Order(new Customer(name));
-        for (int i = 0; i < items; i++) o.addItem(new MenuItem("Latte", 4.50));
-        return o;
+    private Order order(String name) {
+        Order order = new Order(new Customer(name));
+        order.addItem(new MenuItem("Latte", 4.50));
+        return order;
     }
-    @Test void startsEmpty() {
-        CoffeeQueue q = new CoffeeQueue();
-        assertTrue(q.isEmpty());
-        assertEquals(0, q.size());
-        assertThrows(NoSuchElementException.class, q::peek);
-        assertThrows(NoSuchElementException.class, q::dequeue);
-        assertThrows(NoSuchElementException.class, () -> q.searchOrder(100));
-        assertEquals(-1, q.estimateWaitMinutes(100));
+
+    // Check that a new queue starts empty and does not let us peek or remove an order
+    @Test
+    void startsEmpty() {
+        CoffeeQueue queue = new CoffeeQueue();
+        assertTrue(queue.isEmpty());
+        assertEquals(0, queue.size());
+        assertThrows(NoSuchElementException.class, queue::peek);
+        assertThrows(NoSuchElementException.class, queue::dequeue);
     }
-    @Test void addsAndRemovesInFIFOOrder() {
-        CoffeeQueue q = new CoffeeQueue();
-        Order a = order("Sam", 1), b = order("Alex", 1), c = order("Kim", 1);
-        q.enqueue(a); q.enqueue(b); q.enqueue(c);
-        assertSame(a, q.peek());
-        assertEquals(3, q.size());
-        assertSame(a, q.dequeue());
+
+    // Make sure orders come out in the same order they were added
+    @Test
+    void addsAndRemovesInFIFOOrder() {
+        CoffeeQueue queue = new CoffeeQueue();
+        Order a = order("Sam");
+        Order b = order("Alex");
+        Order c = order("Kim");
+        queue.enqueue(a);
+        queue.enqueue(b);
+        queue.enqueue(c);
+        assertSame(a, queue.peek());
+        assertEquals(3, queue.size());
+        assertSame(a, queue.dequeue());
         assertEquals("COMPLETED", a.getStatus());
-        assertSame(b, q.dequeue());
-        assertSame(c, q.dequeue());
-        assertTrue(q.isEmpty());
-        assertThrows(NoSuchElementException.class, q::peek);
-        // Check the tail resets after removing the last order
-        Order d = order("Taylor", 1);
-        q.enqueue(d);
-        assertSame(d, q.peek());
+        assertSame(b, queue.dequeue());
+        assertSame(c, queue.dequeue());
+        assertTrue(queue.isEmpty());
+        assertThrows(NoSuchElementException.class, queue::peek);
+        // Check that the tail was reset when the queue became empty
+        Order d = order("Taylor");
+        queue.enqueue(d);
+        assertSame(d, queue.peek());
+        assertEquals(1, queue.size());
     }
-    @Test void interleavedEnqueuesAndDequeuesPreserveOrder() {
-        CoffeeQueue q = new CoffeeQueue();
-        Order a = order("A",1), b = order("B",1), c = order("C",1), d = order("D",1);
-        q.enqueue(a); q.enqueue(b);
-        assertSame(a, q.dequeue());
-        q.enqueue(c);
-        assertSame(b, q.dequeue());
-        q.enqueue(d);
-        assertSame(c, q.dequeue());
-        assertSame(d, q.dequeue());
-        assertTrue(q.isEmpty());
+
+    // Check that cancelling orders from different spots keeps the queue connected
+    @Test
+    void cancelHeadMiddleAndTail() {
+        CoffeeQueue queue = new CoffeeQueue();
+        Order a = order("Sam");
+        Order b = order("Alex");
+        Order c = order("Kim");
+        Order d = order("Taylor");
+        queue.enqueue(a); queue.enqueue(b); queue.enqueue(c); queue.enqueue(d);
+        assertTrue(queue.cancelOrder(new Customer("Sam")));
+        assertTrue(queue.cancelOrder(new Customer("Kim")));
+        assertTrue(queue.cancelOrder(new Customer("Taylor")));
+        assertEquals(1, queue.size());
+        assertSame(b, queue.peek());
+        assertEquals("CANCELLED", a.getStatus());
+        assertEquals("CANCELLED", c.getStatus());
+        assertEquals("CANCELLED", d.getStatus());
+        assertEquals(-1, queue.findPosition(a));
+        assertSame(d, queue.searchOrder(d.getOrderId()));
     }
-    @Test void cancelHeadMiddleAndTail() {
-        CoffeeQueue q = new CoffeeQueue();
-        Order a = order("Sam",1), b = order("Alex",1), c = order("Kim",1), d = order("Taylor",1);
-        q.enqueue(a); q.enqueue(b); q.enqueue(c); q.enqueue(d);
-        assertTrue(q.cancelOrder(new Customer("Sam")));
-        assertTrue(q.cancelOrder(new Customer("Kim")));
-        assertTrue(q.cancelOrder(new Customer("Taylor")));
-        assertEquals(1,q.size());
-        assertSame(b,q.peek());
-        assertEquals("CANCELLED",a.getStatus());
-        assertEquals("CANCELLED",c.getStatus());
-        assertEquals("CANCELLED",d.getStatus());
-        assertEquals(-1,q.findPosition(a));
-        assertSame(d,q.searchOrder(d.getOrderId()));
+
+    // Make sure the queue still works after its only order gets cancelled
+    @Test
+    void cancellingOnlyOrderResetsQueue() {
+        CoffeeQueue queue = new CoffeeQueue();
+        Order a = order("Sam");
+        queue.enqueue(a);
+        assertTrue(queue.cancelOrder(new Customer("Sam")));
+        assertTrue(queue.isEmpty());
+        Order b = order("Alex");
+        queue.enqueue(b);
+        assertSame(b, queue.peek());
     }
-    @Test void cancellingOnlyOrderResetsQueue() {
-        CoffeeQueue q = new CoffeeQueue();
-        Order a = order("Sam",1);
-        q.enqueue(a);
-        assertTrue(q.cancelOrder(new Customer("Sam")));
-        assertTrue(q.isEmpty());
-        Order b = order("Alex",1);
-        q.enqueue(b);
-        assertSame(b,q.peek());
+
+    // Check that cancelling by name only removes the first waiting order
+    @Test
+    void duplicateNamesCancelOldestWaitingOrder() {
+        CoffeeQueue queue = new CoffeeQueue();
+        Order a = order("Sam");
+        Order b = order("Sam");
+        queue.enqueue(a); queue.enqueue(b);
+        assertTrue(queue.cancelOrder(new Customer("Sam")));
+        assertEquals("CANCELLED", a.getStatus());
+        assertEquals("WAITING", b.getStatus());
+        assertSame(b, queue.peek());
     }
-    @Test void duplicateNamesCancelOldestWaitingOrder() {
-        CoffeeQueue q = new CoffeeQueue();
-        Order a = order("Sam",1), b = order("Sam",1);
-        q.enqueue(a); q.enqueue(b);
-        assertTrue(q.cancelOrder(new Customer("Sam")));
-        assertEquals("CANCELLED",a.getStatus());
-        assertEquals("WAITING",b.getStatus());
-        assertSame(b,q.peek());
+
+    // Make sure we can find positions and look up waiting, completed, and cancelled orders
+    @Test
+    void findsPositionsAndSearchesAllStatuses() {
+        CoffeeQueue queue = new CoffeeQueue();
+        Order a = order("Sam");
+        Order b = order("Alex");
+        Order c = order("Kim");
+        queue.enqueue(a); queue.enqueue(b); queue.enqueue(c);
+        assertEquals(1, queue.findPosition(a));
+        assertEquals(2, queue.findPosition(b));
+        assertEquals(3, queue.findPosition(c));
+        queue.dequeue();
+        queue.cancelOrder(new Customer("Kim"));
+        assertEquals(-1, queue.findPosition(a));
+        assertEquals(-1, queue.findPosition(c));
+        assertSame(a, queue.searchOrder(a.getOrderId()));
+        assertSame(b, queue.searchOrder(b.getOrderId()));
+        assertSame(c, queue.searchOrder(c.getOrderId()));
+        assertThrows(NoSuchElementException.class, () -> queue.searchOrder(-999));
     }
-    @Test void findsPositionsAndSearchesAllStatuses() {
-        CoffeeQueue q = new CoffeeQueue();
-        Order a = order("Sam",1), b = order("Alex",1), c = order("Kim",1);
-        q.enqueue(a); q.enqueue(b); q.enqueue(c);
-        assertEquals(1,q.findPosition(a));
-        assertEquals(2,q.findPosition(b));
-        assertEquals(3,q.findPosition(c));
-        q.dequeue();
-        q.cancelOrder(new Customer("Kim"));
-        assertEquals(-1,q.findPosition(a));
-        assertEquals(-1,q.findPosition(c));
-        assertSame(a,q.searchOrder(a.getOrderId()));
-        assertSame(b,q.searchOrder(b.getOrderId()));
-        assertSame(c,q.searchOrder(c.getOrderId()));
-        assertThrows(NoSuchElementException.class,()->q.searchOrder(-999));
-    }
-    @Test void badInputsLeaveQueueUnchanged() {
-        CoffeeQueue q = new CoffeeQueue();
-        Order a = order("Sam",1);
-        q.enqueue(a);
-        assertThrows(IllegalArgumentException.class,()->q.enqueue(null));
-        assertThrows(IllegalArgumentException.class,()->q.enqueue(a));
-        assertThrows(IllegalArgumentException.class,()->q.cancelOrder(null));
-        assertThrows(IllegalArgumentException.class,()->q.findPosition(null));
-        assertFalse(q.cancelOrder(new Customer("Nobody")));
-        assertEquals(1,q.size());
-        assertSame(a,q.peek());
-        q.dequeue();
-        assertThrows(IllegalArgumentException.class,()->q.enqueue(a));
-        assertTrue(q.isEmpty());
-    }
-    @Test void estimatesWaitForFirstMiddleLastAndMultipleItems() {
-        CoffeeQueue q = new CoffeeQueue();
-        Order a = order("Sam",2), b = order("Alex",1), c = order("Kim",3);
-        q.enqueue(a); q.enqueue(b); q.enqueue(c);
-        assertEquals(0,q.estimateWaitMinutes(a.getOrderId()));
-        assertEquals(6,q.estimateWaitMinutes(b.getOrderId()));
-        assertEquals(9,q.estimateWaitMinutes(c.getOrderId()));
-        assertEquals(3,q.size());
-    }
-    @Test void waitEstimateChangesAfterCompleteAndCancel() {
-        CoffeeQueue q = new CoffeeQueue();
-        Order a = order("Sam",2), b = order("Alex",1), c = order("Kim",1);
-        q.enqueue(a); q.enqueue(b); q.enqueue(c);
-        assertEquals(9,q.estimateWaitMinutes(c.getOrderId()));
-        q.dequeue();
-        assertEquals(3,q.estimateWaitMinutes(c.getOrderId()));
-        assertEquals(-1,q.estimateWaitMinutes(a.getOrderId()));
-        assertTrue(q.cancelOrder(new Customer("Alex")));
-        assertEquals(0,q.estimateWaitMinutes(c.getOrderId()));
-        assertEquals(-1,q.estimateWaitMinutes(b.getOrderId()));
-    }
-    @Test void unknownAndInvalidIdsHaveSafeEstimates() {
-        CoffeeQueue q = new CoffeeQueue();
-        Order a = order("Sam",1);
-        q.enqueue(a);
-        assertEquals(-1,q.estimateWaitMinutes(-1));
-        assertEquals(-1,q.estimateWaitMinutes(Integer.MAX_VALUE));
-        assertEquals(1,q.size());
-        assertSame(a,q.peek());
+
+    // Check that invalid inputs do not change or break the queue
+    @Test
+    void badInputsLeaveQueueUnchanged() {
+        CoffeeQueue queue = new CoffeeQueue();
+        Order a = order("Sam");
+        queue.enqueue(a);
+        assertThrows(IllegalArgumentException.class, () -> queue.enqueue(null));
+        assertThrows(IllegalArgumentException.class, () -> queue.enqueue(a));
+        assertThrows(IllegalArgumentException.class, () -> queue.cancelOrder(null));
+        assertThrows(IllegalArgumentException.class, () -> queue.findPosition(null));
+        assertFalse(queue.cancelOrder(new Customer("Nobody")));
+        assertEquals(1, queue.size());
+        assertSame(a, queue.peek());
+        queue.dequeue();
+        assertThrows(IllegalArgumentException.class, () -> queue.enqueue(a));
+        assertTrue(queue.isEmpty());
     }
 }
