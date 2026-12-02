@@ -1,7 +1,7 @@
 Luke Talley | CS 2114 | Group 27
 
 
-  The fundamental goals of our program were mostly implemented. Everything inside of our MVP from specification 1 is functioning in our code. The stretch goals like adding pictures or having a rewards system did not come to fruition. The code to make our program function as we originally envisioned was more than satisfactory to us. 
+  The fundamental goals of our program were mostly implemented. Everything inside of our MVP from specification 1 is functioning in our code. The big stretch goals like adding pictures or having a rewards system did not come to fruition. The code to make our program function as we originally envisioned was more than satisfactory to us. Our main stretch goal implemented is having an easy way to locate orders
 
   This project has allowed me to realize the importance of dividing up a project such as this one into various different parts. Separation of concerns implies "separating" a program into sections with their own assignment to contribute. Our group divided the functionality of the program to be managed in different classes. For example, having a controller for the line, making orders and customers separate, the line being managed by CoffeeQueue, etc.
 
