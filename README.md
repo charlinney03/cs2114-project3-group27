@@ -171,3 +171,19 @@ We used GenAI to organize our files and classes and to verify that our work alig
 
 
 **Team check:** Review and test all code, document any additional AI tools used.
+
+
+**Charlotte's Inidividual Write-up**
+Starting from the spec, I would say around 30-40% changed. We changed the diagram, mostly because my diagram was drawn incorrectly as it made CoffeeQueue the link controller instead of a regular queue and made the views know about the model, which allowed the jobs to stay in each separate class instead of involving the views. 
+
+
+Separation of concerns means [to me] that each class has a separate “concern” or job that it focuses on instead of involving other classes which makes everything more complicated. Making each class hold a certain job and learning what I needed to make a class for made me realize how big a difference the separation of concerns in the classes make. Unfortunately, I don’t have much to report on differentiating my opinion from week 10 to week 14, as it seemed to be a straightforward definition.
+
+Keeping the view and model apart made making the view class a lot easier, as it didn’t have to make any more objects but just make descriptions of what the bartender or customer saw. 
+
+Adding our D4 feature allowed us to connect the views and controller for a more stable prototype. It revealed that we didn’t have enough information and code description for customer and barista. By that, personally, it wasn’t enough to be defined on whether or not you can tell it was barista view or customer view. 
+
+Our MVC felt overhead mostly when we were figuring out what classes we needed for descriptives on the menu, such as adding photos, waiting times, extra items, and just extra coding that was more of a stretch goal than necessary coding. It felt overwhelming when we didn’t know what was considered the main goal, until we discussed what would be the best yet straightforward and brief code that would represent queues the best. 
+
+My approach to using GenAI was the same across all the 3 projects- I made the code, reviewed it multiple times, then I asked GenAI to look through the code and see if there were any areas that needed improvement or that weren’t working correctly. If running short on time, I would use it to write over areas I didn’t get to in time. I would only submit the code as long as I looked through the code and double checked it, making sure it went along with the guidelines (or the lack thereof). 
+
