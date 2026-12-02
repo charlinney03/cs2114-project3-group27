@@ -152,7 +152,7 @@ This feature is **planned, not implemented in Deliverable 3**, so we can compare
 | `Customer.java` | Original teammate class; GenAI-assisted validation and `hashCode` addition | **Confirmed by Charlotte** |
 | `MenuItem.java` | Original teammate class | **Confirmed by Charlotte** |
 | `Order.java` | Original teammate class | **Confirmed by Charlotte** |
-| `SimpleView.java` | Original print-only class; GenAI-assisted console input implementation | **Confirm original author and reviewer** |
+| `SimpleView.java` | Original print-only class; GenAI-assisted console input implementation | **Confirmed by Lucas** |
 | `CusView.java` | GenAI-generated new view, needs teammate review | **Confirmed By Kim** |
 | `BarView.java` | GenAI-generated new view, needs teammate review | **Confirmed By Kim** |
 | `LineController.java` | GenAI-generated controller, needs teammate review | **Confirmed By Kim** |
